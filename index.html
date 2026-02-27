@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funkcje tonalne - Harmonia Funkcjonalna</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background-color: #f5f5f5;
+    }
+    .container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      color: #333;
+      text-align: center;
+    }
+    .form-group {
+      margin: 20px 0;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #555;
+    }
+    select {
+      width: 100%;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+    #results {
+      margin-top: 30px;
+      padding: 20px;
+      background-color: #f9f9f9;
+      border-left: 4px solid #4CAF50;
+      border-radius: 4px;
+      display: none;
+    }
+    #results.show {
+      display: block;
+    }
+    .triad {
+      margin: 15px 0;
+      padding: 15px;
+      background-color: white;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    .triad h3 {
+      margin: 0 0 10px 0;
+      color: #333;
+      font-size: 18px;
+    }
+    .notes {
+      font-size: 20px;
+      font-weight: bold;
+      color: #4CAF50;
+      letter-spacing: 5px;
+    }
+    .scale-info {
+      margin-top: 20px;
+      padding: 15px;
+      background-color: #e8f5e9;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .scale-notes {
+      margin-top: 10px;
+      font-family: monospace;
+      letter-spacing: 3px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎵 Funkcje tonalne</h1>
+    
+    <div class="form-group">
+      <label for="tonica">Tonacja (Tonica):</label>
+      <select id="tonica">
+        <option value="C">C</option>
+        <option value="C#">C# / Db</option>
+        <option value="D">D</option>
+        <option value="D#">D# / Eb</option>
+        <option value="E">E</option>
+        <option value="F">F</option>
+        <option value="F#">F# / Gb</option>
+        <option value="G">G</option>
+        <option value="G#">G# / Ab</option>
+        <option value="A">A</option>
+        <option value="A#">A# / B</option>
+        <option value="H">H</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="mode">Tryb:</label>
+      <select id="mode">
+        <option value="major">Major (Dur)</option>
+        <option value="natural_minor">Natural Minor (Mol naturalny)</option>
+        <option value="harmonic_minor">Harmonic Minor (Mol harmoniczny)</option>
+      </select>
+    </div>
+
+    <button onclick="handleOk()">OK</button>
+
+    <div id="results">
+      <div class="scale-info">
+        <strong>Skala:</strong>
+        <div class="scale-notes" id="scaleNotes"></div>
+      </div>
+
+      <div class="triad">
+        <h3>I. Tonica (I stopień)</h3>
+        <div class="notes" id="tonicaNotes"></div>
+      </div>
+
+      <div class="triad">
+        <h3>II. Subtonica (II stopień)</h3>
+        <div class="notes" id="subtonicaNotes"></div>
+      </div>
+
+      <div class="triad">
+        <h3>III.</h3>
+        <div class="notes" id="thirdstageNotes"></div>
+      </div>      
+
+      <div class="triad">
+        <h3>IV. Subdominanta (IV stopień)</h3>
+        <div class="notes" id="subdominantaNotes"></div>
+      </div>
+
+      <div class="triad">
+        <h3>V. Dominanta (V stopień)</h3>
+        <div class="notes" id="dominantaNotes"></div>
+      </div>
+
+    <div class="triad">
+        <h3>VI. Sekunda (VI stopień)</h3>
+        <div class="notes" id="sixthstageNotes"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Kopia funkcji z scale.js osadzona inline
+    const CHROMATIC = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","H"];
+    const FLAT_MAP = { "DB":"C#", "EB":"D#", "GB":"F#", "AB":"G#", "B":"A#", "CB":"H", "FB":"E" };
+    const PATTERNS = {
+      major: [2,2,1,2,2,2,1],
+      natural_minor: [2,1,2,2,1,2,2],
+      harmonic_minor: [2,1,2,2,1,3,1]
+    };
+
+    const SHARP_TO_FLAT = { "C#": "Des", "D#": "Es", "F#": "Ges", "G#": "As", "A#": "B" };
+
+    function formatNoteForMode(note, mode) {
+      if (mode === 'natural_minor') return SHARP_TO_FLAT[note] || note;
+      return note;
+    }
+
+    function normalizeNote(note) {
+      note = String(note).toUpperCase().replace(/\s+/g,'');
+      if (note.length === 2 && note[1] === 'B') {
+        const mapped = FLAT_MAP[note];
+        if (mapped) return mapped;
+      }
+      return note;
+    }
+
+    function indexOfNote(note) {
+      const n = normalizeNote(note);
+      const idx = CHROMATIC.indexOf(n);
+      if (idx !== -1) return idx;
+      if (n === "E#") return CHROMATIC.indexOf("F");
+      if (n === "B#") return CHROMATIC.indexOf("C");
+      if (n === "CB") return CHROMATIC.indexOf("B");
+      if (n === "FB") return CHROMATIC.indexOf("E");
+      return -1;
+    }
+
+    function buildScale(root, mode = "major") {
+      const pattern = PATTERNS[mode] || PATTERNS.major;
+      let idx = indexOfNote(root);
+      if (idx === -1) throw new Error("Nieznana nuta podstawowa: " + root);
+      const scale = [CHROMATIC[idx]];
+      for (let step of pattern) {
+        idx = (idx + step) % CHROMATIC.length;
+        scale.push(CHROMATIC[idx]);
+      }
+      scale.pop();
+      return scale.map(n => formatNoteForMode(n, mode));
+    }
+
+    function tonalFunctions(scale, mode) {
+      if (!Array.isArray(scale) || scale.length < 5) throw new Error("Nieprawidłowa skala");
+      const triad = (degreeIndex) => {
+        const get = (i) => scale[(i + scale.length) % scale.length];
+        return [get(degreeIndex), get(degreeIndex + 2), get(degreeIndex + 4)];
+      };
+      // Rozszerzona dominanta: V z septymą i nonią
+      const dominantaExtended = () => {
+        const get = (i) => scale[(i + scale.length) % scale.length];
+
+        let tercja;
+        if (mode === "natural_minor") 
+        {
+            tercja = CHROMATIC[indexOfNote(get(6))+1]; // podwyższona tercja z V
+        } else {
+            tercja = get(6); // tercja z V
+        }
+
+        return {
+          triada: [get(4), tercja, get(1)],  // V: 4,6,1
+          septym: get(3),                     // VII: septym z V
+          nona: get(5)                        // II: nona z V
+        };
+      };
+      return {
+        tonica: triad(0),
+        subtonica: triad(1),
+        thirdstageNotes: triad(2),
+        subdominanta: triad(3),
+        dominanta: dominantaExtended(),
+        sixthstageNotes: triad(5),
+
+      };
+    }
+
+    function createTriadTable(notes, degrees) {
+      const rows = notes.map((note, idx) => `
+        <td style="padding: 8px; text-align: center; border: 0px solid #ddd; font-weight: bold; color: #4CAF50; font-size: 18px;">${note}</td>
+      `).join('');
+      const degreeRows = degrees.map(deg => `
+        <td style="padding: 8px; text-align: center; border: 0px solid #ddd; font-size: 12px; color: #666;">${deg}</td>
+      `).join('');
+      return `<table style="width: 100%; border-collapse: collapse;">
+        <tr>${rows}</tr>
+        <tr>${degreeRows}</tr>
+      </table>`;
+    }
+
+    function handleOk() {
+      const tonicaSelect = document.getElementById('tonica').value;
+      const modeSelect = document.getElementById('mode').value;
+
+      try {
+        const scale = buildScale(tonicaSelect, modeSelect);
+        const functions = tonalFunctions(scale, modeSelect);
+
+        // Renderuj skalę
+        document.getElementById('scaleNotes').textContent = scale.join(' ');
+
+        // Renderuj triady jako tabele
+        document.getElementById('tonicaNotes').innerHTML = createTriadTable(
+          functions.tonica,
+          ['1', '3', '5']
+        );
+
+        // Renderuj triady jako tabele
+        document.getElementById('subtonicaNotes').innerHTML = createTriadTable(
+          functions.subtonica,
+          ['1', '3', '5']
+        );
+
+        document.getElementById('thirdstageNotes').innerHTML = createTriadTable(
+          functions.thirdstageNotes,
+          ['1', '3', '5']
+        );
+
+        document.getElementById('subdominantaNotes').innerHTML = createTriadTable(
+          functions.subdominanta,
+          ['1', '3', '5']
+        );
+        document.getElementById('dominantaNotes').innerHTML = createTriadTable(
+          [functions.dominanta.triada[0], functions.dominanta.triada[1], functions.dominanta.triada[2], functions.dominanta.septym, functions.dominanta.nona],
+          ['1', '3', '5', '7', '9' ]
+        );
+
+        document.getElementById('sixthstageNotes').innerHTML = createTriadTable(
+          functions.sixthstageNotes,
+          ['1', '3', '5']
+        );
+
+        // Pokaż sekcję wyników
+        document.getElementById('results').classList.add('show');
+      } catch (error) {
+        alert('Błąd: ' + error.message);
+      }
+    }
+
+    // Pozwól na wciśnięcie Enter w select
+    document.getElementById('mode').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleOk();
+    });
+  </script>
+</body>
+</html>
